@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use patch-wiener-flow in your research, please cite it as below."
+title: "patch-wiener-flow: Exact Patch-Covariance Wiener Preconditioning for Flow-Matching Generative Models"
+version: 0.1.0
+date-released: 2026-12-28
+license: MIT
+authors:
+  - family-names: Deshmukh
+    given-names: Tanmay
+keywords:
+  - flow matching
+  - diffusion transformers
+  - wiener preconditioning
+  - spectral preconditioning
+  - generative modeling

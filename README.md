@@ -130,9 +130,25 @@ Replacing untouched Euclidean MSE with equalized `1/c_out²` loss (`cov_dit_eq`)
 ## Explore, Benchmark & Test
 
 - **Interactive Offline Explainer**: open [`docs/explainer.html`](docs/explainer.html) directly in any browser over `file://` (100% self-contained, zero external dependencies) to explore `c_in`/`c_skip`/`c_out` curves, eigenmode gradient amplification, step-0 LMMSE loss, and the interactive empirical results dashboard.
-- **Runnable Quickstart**: `python examples/quickstart_dit.py` (synthetic GRF images, zero downloads, CPU/MPS).
+- **2D Image DiT Quickstart**: `python examples/quickstart_dit.py` (synthetic GRF images, zero downloads, CPU/MPS).
+- **3D Video Flow Quickstart**: `python examples/video3d_quickstart.py` (anisotropic `(2, 4, 4)` 3D spatiotemporal patches, zero downloads, CPU/MPS).
+- **Diffusers / SiT Backbone Adapter**: `python examples/diffusers_adapter.py` (zero-dependency drop-in adapter for `diffusers`-style `hidden_states, timestep, class_labels` models).
 - **Local CPU/MPS Microbenchmark**: `python benchmarks/microbench.py` (streaming moment throughput, forward+backward overhead across modes, parameter count verification).
-- **Test Suite**: `pytest` (streaming vs. batch covariance `< 1e-12`, Ledoit-Wolf shrinkage, orthonormal bases, exact boundary identities, Parseval isometry, `bf16`/`fp16` autocast safety, and gradient amplification checks).
+- **Test Suite**: `pytest` (streaming vs. batch covariance `< 1e-12`, Ledoit-Wolf shrinkage, orthonormal bases, exact boundary identities, Parseval isometry, `bf16`/`fp16` autocast safety, `torch.compile` parity, and gradient amplification checks).
+
+## Citation
+
+If you use `patch-wiener-flow` in your research, please cite it (also available via [`CITATION.cff`](CITATION.cff)):
+
+```bibtex
+@software{deshmukh2026patchwienerflow,
+  author  = {Deshmukh, Tanmay},
+  title   = {patch-wiener-flow: Exact Patch-Covariance Wiener Preconditioning for Flow-Matching Generative Models},
+  year    = {2026},
+  version = {0.1.0},
+  license = {MIT}
+}
+```
 
 ## License
 
