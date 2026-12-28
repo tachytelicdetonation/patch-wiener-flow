@@ -23,7 +23,7 @@ jobs:
 
       - name: Install dependencies (CPU PyTorch)
         run: |
-          uv venv
+          uv venv --clear
           uv pip install --index-url https://download.pytorch.org/whl/cpu torch
           uv pip install -e ".[dev]"
 
