@@ -4,6 +4,8 @@ title: "patch-wiener-flow: Exact Patch-Covariance Wiener Preconditioning for Flo
 version: 0.1.0
 date-released: 2026-12-28
 license: MIT
+repository-code: "https://github.com/tachytelicdetonation/patch-wiener-flow"
+url: "https://tachytelicdetonation.github.io/patch-wiener-flow/"
 authors:
   - family-names: Deshmukh
     given-names: Tanmay

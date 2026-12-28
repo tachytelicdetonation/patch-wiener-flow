@@ -2,6 +2,10 @@
 
 # patch-wiener-flow
 
+[![CI](https://github.com/tachytelicdetonation/patch-wiener-flow/actions/workflows/ci.yml/badge.svg)](https://github.com/tachytelicdetonation/patch-wiener-flow/actions/workflows/ci.yml)
+[![Interactive Explainer](https://img.shields.io/badge/Interactive-Explainer-0891b2)](https://tachytelicdetonation.github.io/patch-wiener-flow/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-slate.svg)](LICENSE)
+
 **Exact patch-covariance Wiener preconditioning for flow-matching generative models — zero trainable parameters, zero extra FLOPs, Parseval-isometric Euclidean MSE.**
 
 Natural image patches exhibit severe spectral anisotropy (on CIFAR-10 `4×4×3` patches, covariance condition number $\kappa = \lambda_1 / \lambda_{48} \approx 390{,}236$), while rectified-flow transport noise $x_0 \sim \mathcal{N}(0, I)$ is isotropic. `patch-wiener-flow` diagonalizes the empirical patch covariance once via streaming estimation, applies exact closed-form per-eigenmode Wiener preconditioning $(c_{\text{in}}^{(k)}, c_{\text{skip}}^{(k)}, c_{\text{out}}^{(k)})$, and wraps any token-space backbone (2D images, 3D video, or generic token flows) with **zero added trainable parameters**.
@@ -129,7 +133,7 @@ Replacing untouched Euclidean MSE with equalized `1/c_out²` loss (`cov_dit_eq`)
 
 ## Explore, Benchmark & Test
 
-- **Interactive Offline Explainer**: open [`docs/explainer.html`](docs/explainer.html) directly in any browser over `file://` (100% self-contained, zero external dependencies) to explore `c_in`/`c_skip`/`c_out` curves, eigenmode gradient amplification, step-0 LMMSE loss, and the interactive empirical results dashboard.
+- **Interactive Offline Explainer**: try the [live GitHub Pages explainer](https://tachytelicdetonation.github.io/patch-wiener-flow/) or open [`docs/explainer.html`](docs/explainer.html) directly in any browser over `file://` (100% self-contained, zero external dependencies) to explore `c_in`/`c_skip`/`c_out` curves, eigenmode gradient amplification, step-0 LMMSE loss, and the interactive empirical results dashboard.
 - **2D Image DiT Quickstart**: `python examples/quickstart_dit.py` (synthetic GRF images, zero downloads, CPU/MPS).
 - **3D Video Flow Quickstart**: `python examples/video3d_quickstart.py` (anisotropic `(2, 4, 4)` 3D spatiotemporal patches, zero downloads, CPU/MPS).
 - **Diffusers / SiT Backbone Adapter**: `python examples/diffusers_adapter.py` (zero-dependency drop-in adapter for `diffusers`-style `hidden_states, timestep, class_labels` models).
@@ -146,7 +150,8 @@ If you use `patch-wiener-flow` in your research, please cite it (also available 
   title   = {patch-wiener-flow: Exact Patch-Covariance Wiener Preconditioning for Flow-Matching Generative Models},
   year    = {2026},
   version = {0.1.0},
-  license = {MIT}
+  license = {MIT},
+  url     = {https://github.com/tachytelicdetonation/patch-wiener-flow}
 }
 ```
 
