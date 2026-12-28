@@ -1,0 +1,1886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>patch-wiener-flow — Interactive Spectral Wiener Preconditioning Explainer</title>
+<style>
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --ink: #0f172a;
+  --ink-secondary: #334155;
+  --ink-muted: #64748b;
+  --accent: #0891b2;
+  --accent-dark: #0e7490;
+  --accent-soft: #ecfeff;
+  --accent-mid: #cffafe;
+  --crimson: #e11d48;
+  --crimson-soft: #fff1f2;
+  --amber: #d97706;
+  --amber-soft: #fffbeb;
+  --emerald: #059669;
+  --emerald-soft: #ecfdf5;
+  --violet: #6366f1;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.07);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  min-height: 100vh;
+  padding-bottom: 64px;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.container {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.hero {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 32px 0 28px;
+}
+
+.hero-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.brand-mark {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  box-shadow: 0 4px 12px rgba(8, 145, 178, 0.22);
+}
+
+.hero-text {
+  flex: 1;
+  min-width: 260px;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-mid);
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+h1 {
+  font-size: clamp(24px, 3vw, 34px);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+
+.hero-sub {
+  max-width: 820px;
+  color: var(--ink-secondary);
+  font-size: 15.5px;
+}
+
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 13px 15px;
+  box-shadow: var(--shadow);
+}
+
+.kpi-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+}
+
+.kpi-val {
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin-top: 2px;
+}
+
+.kpi-val.accent {
+  color: var(--accent-dark);
+}
+
+.kpi-val.emerald {
+  color: var(--emerald);
+}
+
+.kpi-note {
+  font-size: 12px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.controls-dock {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  padding: 14px 0;
+}
+
+.controls-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.controls-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-secondary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: inline-block;
+}
+
+.preset-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 11px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn:hover {
+  border-color: var(--accent);
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+}
+
+.btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.btn:focus-visible,
+input[type="range"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sliders-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.slider-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+}
+
+.slider-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.slider-top label {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--ink-secondary);
+}
+
+.slider-val {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-dark);
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  height: 18px;
+}
+
+.slider-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.main-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  margin-top: 24px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 22px 24px;
+}
+
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.section-tag {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-dark);
+  margin-bottom: 3px;
+}
+
+h2 {
+  font-size: 19px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.card-desc {
+  font-size: 13.5px;
+  color: var(--ink-secondary);
+  margin-top: 4px;
+  max-width: 780px;
+}
+
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--ink-secondary);
+  margin-bottom: 12px;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.swatch.dashed {
+  background: none;
+  border-top: 2px dashed currentColor;
+  height: 0;
+}
+
+.swatch.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.two-col-asym {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 18px;
+}
+
+.chart-frame {
+  background: #fcfdff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 12px 8px;
+}
+
+.chart-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+  padding: 0 4px;
+}
+
+.chart-title span:first-child {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.chart-title span:last-child {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+svg.plot {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.readout-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.readout-tile {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+
+.readout-tile.highlight {
+  background: var(--accent-soft);
+  border-color: var(--accent-mid);
+}
+
+.readout-tile.danger {
+  background: var(--crimson-soft);
+  border-color: #fecdd3;
+}
+
+.readout-tile.good {
+  background: var(--emerald-soft);
+  border-color: #a7f3d0;
+}
+
+.readout-head {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  margin-bottom: 4px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.readout-body {
+  font-size: 12.5px;
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.callout {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+
+.callout.warn {
+  background: var(--crimson-soft);
+  border-color: #fecdd3;
+  color: #881337;
+}
+
+.callout.info {
+  background: var(--accent-soft);
+  border-color: var(--accent-mid);
+  color: #164e63;
+}
+
+.callout-badge {
+  font-size: 11px;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 5px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.callout.warn .callout-badge {
+  background: var(--crimson);
+  color: #ffffff;
+}
+
+.callout.info .callout-badge {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.formula-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.formula-card {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+}
+
+.formula-name {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent-dark);
+  margin-bottom: 6px;
+}
+
+.math-expr {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16.5px;
+  color: var(--ink);
+  padding: 6px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  line-height: 1.15;
+  font-size: 14.5px;
+}
+
+.frac .top {
+  border-bottom: 1.5px solid var(--ink);
+  padding: 0 5px 2px;
+}
+
+.frac .bot {
+  padding: 2px 5px 0;
+}
+
+.formula-note {
+  font-size: 12px;
+  color: var(--ink-muted);
+  margin-top: 6px;
+}
+
+.identity-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 13px 16px;
+  margin-bottom: 14px;
+  font-size: 13.5px;
+  color: var(--ink-secondary);
+}
+
+.identity-box strong {
+  color: var(--ink);
+}
+
+.code-block {
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: var(--radius-sm);
+  padding: 15px 18px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.58;
+  overflow-x: auto;
+}
+
+.code-block .kw { color: #38bdf8; }
+.code-block .fn { color: #7dd3fc; }
+.code-block .st { color: #86efac; }
+.code-block .nm { color: #fcd34d; }
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+th, td {
+  padding: 9px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+th {
+  background: var(--surface-alt);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-secondary);
+}
+
+td.right, th.right {
+  text-align: right;
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+tbody tr.winner {
+  background: var(--accent-soft);
+  font-weight: 650;
+}
+
+tbody tr.regression {
+  background: var(--crimson-soft);
+}
+
+.pill {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.pill.win {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.pill.warn {
+  background: #ffe4e6;
+  color: #9f1239;
+}
+
+.pill.base {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.pill.mid {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.pill.spec {
+  background: #e0f2fe;
+  color: #075985;
+}
+
+.provenance {
+  margin-top: 16px;
+  padding: 11px 14px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  color: var(--ink-muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.provenance code {
+  font-family: var(--font-mono);
+  color: var(--ink-secondary);
+}
+
+@media (max-width: 980px) {
+  .kpi-strip,
+  .sliders-grid,
+  .formula-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .two-col,
+  .two-col-asym,
+  .readout-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .kpi-strip,
+  .sliders-grid,
+  .formula-grid {
+    grid-template-columns: 1fr;
+  }
+  .card {
+    padding: 16px;
+  }
+  .controls-dock {
+    position: static;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="container">
+    <div class="hero-top">
+      <svg class="brand-mark" viewBox="0 0 64 64" role="img" aria-label="patch-wiener-flow logo">
+        <rect width="64" height="64" rx="14" fill="#0891b2"></rect>
+        <text x="32" y="32" dy="0.35em" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="26" font-weight="600" fill="#ffffff">PW</text>
+      </svg>
+      <div class="hero-text">
+        <div class="eyebrow">Offline Interactive Explainer · Zero Trainable Parameters</div>
+        <h1>Exact Patch-Covariance Wiener Preconditioning for Flow Matching</h1>
+        <p class="hero-sub">
+          Natural image patches have a condition number exceeding <strong>390,000</strong> across their 48 eigenmodes, while rectified-flow transport noise is isotropic. <code>patch-wiener-flow</code> diagonalizes the empirical patch covariance once, applies exact closed-form Wiener coefficients per eigenmode, and keeps the training loss in untouched Parseval-isometric Euclidean pixel space.
+        </p>
+      </div>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi-card">
+        <div class="kpi-label">CIFAR-10 3-Seed Clean-FID</div>
+        <div class="kpi-val accent num">60.43 ± 0.34</div>
+        <div class="kpi-note"><span class="num">-26.00</span> vs DiT-S · <span class="num">-5.32</span> vs Scalar EDM</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">CIFAR-100 Zero-Shot FID</div>
+        <div class="kpi-val accent num">62.60</div>
+        <div class="kpi-note"><span class="num">-24.52</span> vs DiT-S · <span class="num">-6.74</span> vs Scalar EDM</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Step-0 LMMSE Init Loss</div>
+        <div class="kpi-val emerald num">0.31180</div>
+        <div class="kpi-note"><span class="num">-75.2%</span> drop from <span class="num">1.25484</span> at step 0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Added Params / FLOPs</div>
+        <div class="kpi-val num">+0 / +0.000</div>
+        <div class="kpi-note"><span class="num">9.775M</span> params · <span class="num">0.849</span> GFLOPs · <span class="num">0.0%</span> mem</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="controls-dock" aria-label="Interactive spectrum and timestep controls">
+  <div class="container">
+    <div class="controls-header">
+      <div class="controls-title">
+        <span class="live-dot"></span>
+        Interactive Parameter Explorer (All Charts Linked)
+      </div>
+      <div class="preset-group" role="group" aria-label="Spectrum presets">
+        <button type="button" class="btn" id="preset-iso" aria-pressed="false">Isotropic (κ=1)</button>
+        <button type="button" class="btn" id="preset-c10" aria-pressed="true">CIFAR-10 Patch (κ=390,236)</button>
+        <button type="button" class="btn" id="preset-steep" aria-pressed="false">Steep 1/f³</button>
+      </div>
+    </div>
+
+    <div class="sliders-grid">
+      <div class="slider-box">
+        <div class="slider-top">
+          <label for="slider-t">Flow Timestep <em>t</em></label>
+          <span class="slider-val num" id="val-t">0.50</span>
+        </div>
+        <input id="slider-t" type="range" min="0" max="1" step="0.01" value="0.50">
+        <div class="slider-ticks num"><span>0.00 (noise)</span><span>0.50</span><span>1.00 (data)</span></div>
+      </div>
+
+      <div class="slider-box">
+        <div class="slider-top">
+          <label for="slider-k">Eigenmode Index <em>k</em> (4×4×3)</label>
+          <span class="slider-val num" id="val-k">k = 12 / 48</span>
+        </div>
+        <input id="slider-k" type="range" min="1" max="48" step="1" value="12">
+        <div class="slider-ticks num"><span>1 (DC)</span><span>24 (mid)</span><span>48 (tail)</span></div>
+      </div>
+
+      <div class="slider-box">
+        <div class="slider-top">
+          <label for="slider-kappa">Condition Number <em>κ</em> = λ₁/λ₄₈</label>
+          <span class="slider-val num" id="val-kappa">390,236</span>
+        </div>
+        <input id="slider-kappa" type="range" min="0" max="5.69897" step="0.01" value="5.59133">
+        <div class="slider-ticks num"><span>1</span><span>1,000</span><span>500,000</span></div>
+      </div>
+
+      <div class="slider-box">
+        <div class="slider-top">
+          <label for="slider-alpha">Spectral Slope <em>α</em> (1/f<sup>α</sup>)</label>
+          <span class="slider-val num" id="val-alpha">2.0</span>
+        </div>
+        <input id="slider-alpha" type="range" min="0" max="4" step="0.1" value="2.0">
+        <div class="slider-ticks num"><span>0.0 (flat)</span><span>2.0</span><span>4.0 (steep)</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<main class="container main-stack">
+
+  <section class="card" aria-labelledby="sec-wiener">
+    <div class="card-head">
+      <div>
+        <div class="section-tag">1 · Per-Eigenmode Preconditioner Dynamics</div>
+        <h2 id="sec-wiener">Exact Wiener Preconditioner Curves: c<sub>in</sub>(t), c<sub>skip</sub>(t), c<sub>out</sub>(t)</h2>
+        <p class="card-desc">
+          Under linear flow matching x<sub>t</sub> = (1−t)x<sub>0</sub> + t x<sub>1</sub>, each rotated patch eigenmode z<sub>k</sub> has signal standard deviation σ<sub>k</sub>. Comparing Mode 1 (coarse DC), selected Mode k, and Mode 48 (finest tail) reveals why a single scalar σ fails across orders of magnitude.
+        </p>
+      </div>
+    </div>
+
+    <div class="legend-row">
+      <span class="legend-item"><span class="swatch" style="background:#0891b2"></span>c<sub>skip</sub>(t) · Mode k</span>
+      <span class="legend-item"><span class="swatch" style="background:#059669"></span>c<sub>out</sub>(t) · Mode k</span>
+      <span class="legend-item"><span class="swatch" style="background:#6366f1"></span>c<sub>in</sub>(t) · Mode k (log axis)</span>
+      <span class="legend-item" style="color:#d97706"><span class="swatch dashed"></span>Mode 1 (DC, max σ₁)</span>
+      <span class="legend-item" style="color:#e11d48"><span class="swatch dashed"></span>Mode 48 (tail, min σ₄₈)</span>
+    </div>
+
+    <div class="two-col">
+      <div class="chart-frame">
+        <div class="chart-title">
+          <span>Skip &amp; Output Coefficients: c<sub>skip</sub>(t), c<sub>out</sub>(t)</span>
+          <span class="num">t=0 → (−1, σ<sub>k</sub>) · t=1 → (1, 1)</span>
+        </div>
+        <svg id="svg-wiener-so" class="plot" viewBox="0 0 560 285" role="img" aria-label="c_skip and c_out curves across timestep t"></svg>
+      </div>
+
+      <div class="chart-frame">
+        <div class="chart-title">
+          <span>Input Whitening Gain: c<sub>in</sub>(t) (Log Scale)</span>
+          <span class="num">Var(c<sub>in</sub>·z<sub>k</sub>) ≡ 1 ∀ k, t</span>
+        </div>
+        <svg id="svg-wiener-in" class="plot" viewBox="0 0 560 285" role="img" aria-label="c_in whitening gain curve across timestep t"></svg>
+      </div>
+    </div>
+
+    <div class="readout-grid" id="wiener-readouts">
+      <div class="readout-tile">
+        <div class="readout-head"><span>Mode 1 (Coarse DC)</span><span class="num" id="ro-m1-s">σ₁ = —</span></div>
+        <div class="readout-body num" id="ro-m1-vals">c_in: — · c_skip: — · c_out: —</div>
+      </div>
+      <div class="readout-tile highlight">
+        <div class="readout-head"><span id="ro-mk-title">Selected Mode k = 12</span><span class="num" id="ro-mk-s">σ_k = —</span></div>
+        <div class="readout-body num" id="ro-mk-vals">c_in: — · c_skip: — · c_out: —</div>
+      </div>
+      <div class="readout-tile">
+        <div class="readout-head"><span>Mode 48 (Fine Tail)</span><span class="num" id="ro-m48-s">σ₄₈ = —</span></div>
+        <div class="readout-body num" id="ro-m48-vals">c_in: — · c_skip: — · c_out: —</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="sec-grad">
+    <div class="card-head">
+      <div>
+        <div class="section-tag">2 · Why Equalized Loss Fails (+7.64 FID Regression)</div>
+        <h2 id="sec-grad">Eigenmode Gradient Amplification: 1/c<sub>out</sub>² vs. Untouched Pixel MSE</h2>
+        <p class="card-desc">
+          Classic EDM divides the residual by c<sub>out</sub> (multiplying the loss by 1/c<sub>out</sub>²). On an anisotropic patch spectrum (κ ≈ 390,236), equalized loss explodes gradients on noise-floor tail eigenmodes by over <strong>10⁵×</strong>, whereas untouched Euclidean velocity MSE weights residual updates by c<sub>out</sub>² and naturally focuses capacity on signal-bearing modes.
+        </p>
+      </div>
+    </div>
+
+    <div class="legend-row">
+      <span class="legend-item"><span class="swatch" style="background:#e11d48"></span>Equalized Loss Weight: 1 / c<sub>out</sub>(t)² (<code>equalized_loss=True</code>)</span>
+      <span class="legend-item"><span class="swatch" style="background:#0891b2"></span>Untouched Pixel MSE Weight: c<sub>out</sub>(t)² (<code>equalized_loss=False</code>)</span>
+      <span class="legend-item"><span class="swatch dot" style="background:#0f172a"></span>Selected Mode k</span>
+    </div>
+
+    <div class="chart-frame">
+      <div class="chart-title">
+        <span>Per-Eigenmode Effective Gradient Weight at t = <span id="grad-t-label" class="num">0.50</span> (Log Scale)</span>
+        <span class="num" id="grad-ratio-label">Max/Min 1/c_out²: —</span>
+      </div>
+      <svg id="svg-grad" class="plot" viewBox="0 0 1120 290" role="img" aria-label="Log-scale gradient weight across 48 eigenmodes"></svg>
+    </div>
+
+    <div class="readout-grid">
+      <div class="readout-tile danger">
+        <div class="readout-head"><span>Tail Explosion (Mode 48 vs Mode 1)</span><span class="num" id="ro-eq-ratio">—</span></div>
+        <div class="readout-body">With <code>equalized_loss=True</code> at <span class="num" id="ro-eq-t">t=0.50</span>, Mode 48 weight is <span class="num" id="ro-eq-w48">—</span> vs Mode 1 <span class="num" id="ro-eq-w1">—</span>.</div>
+      </div>
+      <div class="readout-tile highlight">
+        <div class="readout-head"><span id="ro-grad-mk-head">Selected Mode k = 12</span><span class="num" id="ro-grad-mk-gap">—</span></div>
+        <div class="readout-body">Equalized <span class="num" id="ro-grad-mk-eq">—</span> vs Euclidean <span class="num" id="ro-grad-mk-euc">—</span>.</div>
+      </div>
+      <div class="readout-tile good">
+        <div class="readout-head"><span>Empirical Attribution (CIFAR-10)</span><span class="num">−7.64 FID</span></div>
+        <div class="readout-body"><code>cov_dit</code> (Euclidean MSE) reaches <strong>60.08</strong> Clean-FID vs <strong>67.71</strong> for <code>cov_dit_eq</code> (+7.64 worse).</div>
+      </div>
+    </div>
+
+    <div class="callout warn">
+      <span class="callout-badge">Key Finding</span>
+      <div>
+        Because Q is orthonormal (Q<sup>T</sup>Q = I), evaluating <code>F.mse_loss(pred_v, target_v)</code> directly in pixel space equals exact Euclidean MSE in eigenmode space by Parseval's identity—giving automatic c<sub>out,k</sub>² residual weighting with zero hyperparameter tuning and zero tail-noise gradient explosion.
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="sec-step0">
+    <div class="card-head">
+      <div>
+        <div class="section-tag">3 · Step-0 Initialization Advantage</div>
+        <h2 id="sec-step0">Analytical LMMSE Loss Curve &amp; Empirical CIFAR-10 Step-0 Drop (−75.2%)</h2>
+        <p class="card-desc">
+          With a zero-initialized output head (F<sub>θ</sub> = 0), the Wiener skip connection outputs the exact per-eigenmode Linear MMSE velocity before a single gradient step is taken. Averaged uniformly over t ∈ [0, 1], each mode's expected step-0 MSE is exactly (π/2)·σ<sub>k</sub>.
+        </p>
+      </div>
+    </div>
+
+    <div class="two-col-asym">
+      <div class="chart-frame">
+        <div class="chart-title">
+          <span>Analytical Step-0 MSE(t) at F<sub>θ</sub> = 0 (Live Spectrum)</span>
+          <span class="num" id="lmmse-drop-label">Mean drop: —</span>
+        </div>
+        <svg id="svg-lmmse" class="plot" viewBox="0 0 640 285" role="img" aria-label="Analytical LMMSE loss across timestep t"></svg>
+      </div>
+
+      <div class="chart-frame">
+        <div class="chart-title">
+          <span>Empirical CIFAR-10 Step-0 Loss</span>
+          <span class="num">step0_init_losses.json</span>
+        </div>
+        <svg id="svg-step0-emp" class="plot" viewBox="0 0 460 285" role="img" aria-label="Empirical CIFAR-10 step-0 initialization losses"></svg>
+      </div>
+    </div>
+
+    <div class="readout-grid">
+      <div class="readout-tile">
+        <div class="readout-head"><span>Unpreconditioned (1 + σ̄²)</span><span class="num" id="ro-s0-raw">—</span></div>
+        <div class="readout-body">At <span class="num" id="ro-s0-t1">t=0.50</span>: <span class="num" id="ro-s0-raw-t">—</span> · Time-avg: <span class="num" id="ro-s0-raw-avg">—</span></div>
+      </div>
+      <div class="readout-tile">
+        <div class="readout-head"><span>Scalar EDM (Isotropic σ̄)</span><span class="num" id="ro-s0-edm">—</span></div>
+        <div class="readout-body">At <span class="num" id="ro-s0-t2">t=0.50</span>: <span class="num" id="ro-s0-edm-t">—</span> · Time-avg: <span class="num" id="ro-s0-edm-avg">—</span></div>
+      </div>
+      <div class="readout-tile good">
+        <div class="readout-head"><span>Exact Patch-Cov Wiener</span><span class="num" id="ro-s0-cov">—</span></div>
+        <div class="readout-body">At <span class="num" id="ro-s0-t3">t=0.50</span>: <span class="num" id="ro-s0-cov-t">—</span> · Time-avg: <span class="num" id="ro-s0-cov-avg">—</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="sec-empirical">
+    <div class="card-head">
+      <div>
+        <div class="section-tag">4 · Verified Empirical Results Dashboard</div>
+        <h2 id="sec-empirical">11-Arm CIFAR-10 Attribution, 3-Seed Confirmation &amp; CIFAR-100 Transfer</h2>
+        <p class="card-desc">
+          Controlled 180s NVIDIA L4 runs under an identical immutable evaluation harness (<code>9.775M</code> params on CIFAR-10, <code>0.849</code> GFLOPs, 35-NFE Heun ODE, <code>cfg=1.0</code>, <code>5000</code> samples, <code>0.0%</code> memorization). Lower is better on all three metrics.
+        </p>
+      </div>
+      <div class="preset-group" role="group" aria-label="Empirical metric toggle">
+        <button type="button" class="btn metric-btn" data-metric="clean_fid" aria-pressed="true">Clean-FID-5k ↓</button>
+        <button type="button" class="btn metric-btn" data-metric="fd_dinov2" aria-pressed="false">FD-DINOv2 ↓</button>
+        <button type="button" class="btn metric-btn" data-metric="test_loss" aria-pressed="false">Test Flow Loss ↓</button>
+      </div>
+    </div>
+
+    <div class="chart-frame" style="margin-bottom:18px">
+      <div class="chart-title">
+        <span id="emp-ladder-title">11-Arm CIFAR-10 Ladder &amp; Attribution (seed=42) — Clean-FID-5k ↓</span>
+        <span class="num">cov_dit wins every metric</span>
+      </div>
+      <svg id="svg-ladder" class="plot" viewBox="0 0 1120 355" role="img" aria-label="11-arm CIFAR-10 benchmark comparison chart"></svg>
+    </div>
+
+    <div class="two-col" style="margin-bottom:18px">
+      <div class="chart-frame">
+        <div class="chart-title">
+          <span id="emp-seed-title">3-Seed CIFAR-10 Confirmation (seeds 42, 43, 44 · mean ± std)</span>
+          <span class="num">Zero seed overlap</span>
+        </div>
+        <svg id="svg-multiseed" class="plot" viewBox="0 0 540 215" role="img" aria-label="3-seed CIFAR-10 confirmation bar chart with error bars"></svg>
+      </div>
+
+      <div class="chart-frame">
+        <div class="chart-title">
+          <span id="emp-c100-title">Zero-Shot Transfer: CIFAR-100 (seed=42 · 100 classes)</span>
+          <span class="num">9.798M params · 0.849 GFLOPs</span>
+        </div>
+        <svg id="svg-c100" class="plot" viewBox="0 0 540 215" role="img" aria-label="Zero-shot CIFAR-100 transfer bar chart"></svg>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Arm</th>
+            <th>Mechanism</th>
+            <th class="right">Clean-FID-5k ↓</th>
+            <th class="right">Δ vs DiT-S</th>
+            <th class="right">FD-DINOv2 ↓</th>
+            <th class="right">Test Flow Loss ↓</th>
+            <th class="right">Step-0 Loss</th>
+          </tr>
+        </thead>
+        <tbody id="emp-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="provenance">
+      <span><strong>Hardware:</strong> <code>1× NVIDIA L4 (180s)</code></span>
+      <span><strong>Sampler:</strong> <code>35-NFE Heun ODE, cfg=1.0, 5000 samples</code></span>
+      <span><strong>Memorization:</strong> <code>0.0%</code> across all arms</span>
+      <span><strong>Harness:</strong> <code>harness_sha256: 9b7dd6282121282c</code></span>
+      <span><strong>Eval Version:</strong> <code>2.0.0</code></span>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="sec-math">
+    <div class="card-head">
+      <div>
+        <div class="section-tag">5 · Closed-Form Equations &amp; Drop-In API</div>
+        <h2 id="sec-math">Exact Spectral Wiener Identities &amp; Zero-Parameter PyTorch Wrapper</h2>
+        <p class="card-desc">
+          Given training patch moments (μ, Σ) with symmetric eigendecomposition Σ = V Λ V<sup>T</sup>, set orthonormal basis Q = V<sup>T</sup> and per-mode standard deviations σ<sub>k</sub> = √(max(λ<sub>k</sub>, ε)).
+        </p>
+      </div>
+    </div>
+
+    <div class="formula-grid">
+      <div class="formula-card">
+        <div class="formula-name">Input Whitening</div>
+        <div class="math-expr">
+          <span>c<sub>in</sub><sup>(k)</sup>(t) =</span>
+          <span class="frac"><span class="top">1</span><span class="bot">√((1−t)² + t²σ<sub>k</sub>²)</span></span>
+        </div>
+        <div class="formula-note">Guarantees Var(c<sub>in</sub><sup>(k)</sup> z<sub>k</sub>) = 1 across every eigenmode k and timestep t.</div>
+      </div>
+
+      <div class="formula-card">
+        <div class="formula-name">Exact LMMSE Skip</div>
+        <div class="math-expr">
+          <span>c<sub>skip</sub><sup>(k)</sup>(t) =</span>
+          <span class="frac"><span class="top">t σ<sub>k</sub>² − (1−t)</span><span class="bot">(1−t)² + t²σ<sub>k</sub>²</span></span>
+        </div>
+        <div class="formula-note">Matches exact boundaries: c<sub>skip</sub>(0) = −1 (v̂ = −x₀) and c<sub>skip</sub>(1) = 1 (v̂ = x₁).</div>
+      </div>
+
+      <div class="formula-card">
+        <div class="formula-name">Residual Output Scale</div>
+        <div class="math-expr">
+          <span>c<sub>out</sub><sup>(k)</sup>(t) =</span>
+          <span class="frac"><span class="top">σ<sub>k</sub></span><span class="bot">√((1−t)² + t²σ<sub>k</sub>²)</span></span>
+        </div>
+        <div class="formula-note">Unit-variance residual target: Var(v<sub>k</sub> − c<sub>skip</sub><sup>(k)</sup> z<sub>k</sub>) = (c<sub>out</sub><sup>(k)</sup>)².</div>
+      </div>
+    </div>
+
+    <div class="identity-box">
+      <strong>Velocity Reconstruction &amp; Parseval Isometry:</strong>
+      With centered rotated patches z = (x<sub>t</sub> − t μ) Q<sup>T</sup> and backbone prediction r = F<sub>θ</sub>(c<sub>in</sub> ⊙ z, t), the velocity estimate is
+      <span class="num">v̂ = μ + (c<sub>skip</sub> ⊙ z + c<sub>out</sub> ⊙ r) Q</span>.
+      Because Q<sup>T</sup>Q = I, Euclidean pixel MSE is strictly isometric to eigenmode MSE:
+      <span class="num">‖v̂ − v‖₂² = ‖(v̂ − v) Q<sup>T</sup>‖₂² = Σ<sub>k</sub> (c<sub>out</sub><sup>(k)</sup>)² (r<sub>k</sub> − r<sub>k</sub>*)²</span>.
+    </div>
+
+    <pre class="code-block"><code><span class="kw">from</span> patch_wiener_flow <span class="kw">import</span> (
+    PatchAdapter,
+    PatchWienerPreconditioner,
+    PreconditionedFlowModel,
+    estimate_patch_moments,
+)
+
+adapter = <span class="fn">PatchAdapter</span>(layout=<span class="st">"image2d"</span>, patch_size=<span class="nm">4</span>)
+moments = <span class="fn">estimate_patch_moments</span>(train_loader, adapter=adapter, shrinkage=<span class="st">"ledoit_wolf"</span>)
+precond = PatchWienerPreconditioner.<span class="fn">from_moments</span>(moments, mode=<span class="st">"cov_wiener"</span>, adapter=adapter)
+
+model = <span class="fn">PreconditionedFlowModel</span>(backbone, precond)
+loss = model.<span class="fn">compute_loss</span>(x_1)
+pred_v = <span class="fn">model</span>(x_t, t)</code></pre>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const EMPIRICAL_11 = [
+    { id: "dit_s", label: "dit_s", mech: "Vanilla DiT-S baseline", tag: "base", clean_fid: 86.65, fd_dinov2: 1428.13, test_loss: 0.17565, step0: 1.25484 },
+    { id: "haar_noprecond_dit", label: "haar_noprecond_dit", mech: "Haar rotation only (no Wiener)", tag: "base", clean_fid: 83.36, fd_dinov2: 1420.78, test_loss: 0.17526, step0: null },
+    { id: "xpred_dit", label: "xpred_dit", mech: "JiT x-prediction", tag: "base", clean_fid: 76.81, fd_dinov2: 1401.64, test_loss: 0.17675, step0: null },
+    { id: "haar_3band_inonly_dit", label: "haar_3band_inonly_dit", mech: "Haar 3-band input scaling only", tag: "base", clean_fid: 72.04, fd_dinov2: 1398.89, test_loss: 0.17356, step0: null },
+    { id: "haar_scalar_dit", label: "haar_scalar_dit", mech: "Haar + scalar EDM", tag: "mid", clean_fid: 70.25, fd_dinov2: 1383.55, test_loss: 0.17314, step0: null },
+    { id: "cov_dit_eq", label: "cov_dit_eq", mech: "Cov Wiener + equalized 1/c_out² loss", tag: "warn", clean_fid: 67.71, fd_dinov2: 1374.28, test_loss: 0.17275, step0: null },
+    { id: "pixel_scalar_dit", label: "pixel_scalar_dit", mech: "Pixel scalar EDM", tag: "mid", clean_fid: 67.33, fd_dinov2: 1358.53, test_loss: 0.17259, step0: 0.79702 },
+    { id: "dct_dit", label: "dct_dit", mech: "2D DCT Wiener", tag: "spec", clean_fid: 64.13, fd_dinov2: 1345.51, test_loss: 0.17120, step0: 0.42290 },
+    { id: "pixel_3band_dit", label: "pixel_3band_dit", mech: "Pixel-space 3-band Wiener", tag: "spec", clean_fid: 64.08, fd_dinov2: 1352.24, test_loss: 0.17171, step0: null },
+    { id: "haar_3band_dit", label: "haar_3band_dit", mech: "Mallat Haar 3-band Wiener", tag: "spec", clean_fid: 63.60, fd_dinov2: 1339.32, test_loss: 0.17126, step0: 0.47374 },
+    { id: "cov_dit", label: "cov_dit", mech: "Exact Patch-Cov Wiener (Euclidean MSE)", tag: "win", clean_fid: 60.08, fd_dinov2: 1318.30, test_loss: 0.17065, step0: 0.31180 }
+  ];
+
+  const MULTISEED_C10 = [
+    { id: "dit_s", label: "dit_s", color: "#64748b", clean_fid: [86.43, 0.46], fd_dinov2: [1433.1, 5.0], test_loss: [0.17574, 0.00008] },
+    { id: "pixel_scalar_dit", label: "pixel_scalar_dit", color: "#d97706", clean_fid: [65.75, 1.43], fd_dinov2: [1357.5, 4.4], test_loss: [0.17236, 0.00020] },
+    { id: "cov_dit", label: "cov_dit", color: "#0891b2", clean_fid: [60.43, 0.34], fd_dinov2: [1318.2, 2.3], test_loss: [0.17064, 0.00003] }
+  ];
+
+  const ZERO_SHOT_C100 = [
+    { id: "dit_s", label: "dit_s", color: "#64748b", clean_fid: 87.12, fd_dinov2: 1231.36, test_loss: 0.17735 },
+    { id: "pixel_scalar_dit", label: "pixel_scalar_dit", color: "#d97706", clean_fid: 69.34, fd_dinov2: 1179.76, test_loss: 0.17388 },
+    { id: "cov_dit", label: "cov_dit", color: "#0891b2", clean_fid: 62.60, fd_dinov2: 1146.97, test_loss: 0.17138 }
+  ];
+
+  const STEP0_EMP = [
+    { label: "dit_s", val: 1.25484, color: "#64748b" },
+    { label: "pixel_scalar_dit", val: 0.79702, color: "#d97706" },
+    { label: "haar_3band_dit", val: 0.47374, color: "#0284c7" },
+    { label: "dct_dit", val: 0.42290, color: "#0ea5e9" },
+    { label: "cov_dit", val: 0.31180, color: "#0891b2" }
+  ];
+
+  const METRIC_META = {
+    clean_fid: { name: "Clean-FID-5k ↓", fmt: function (v) { return v.toFixed(2); }, digits: 2, floor: 50, pad: 4 },
+    fd_dinov2: { name: "FD-DINOv2 ↓", fmt: function (v) { return v.toFixed(1); }, digits: 1, floor: 1100, pad: 40 },
+    test_loss: { name: "Test Flow Loss ↓", fmt: function (v) { return v.toFixed(5); }, digits: 5, floor: 0.168, pad: 0.001 }
+  };
+
+  const TARGET_MEAN_VAR = 0.25484;
+
+  const state = {
+    t: 0.50,
+    k: 12,
+    kappa: 390236,
+    alpha: 2.0,
+    metric: "clean_fid"
+  };
+
+  const elT = document.getElementById("slider-t");
+  const elK = document.getElementById("slider-k");
+  const elKappa = document.getElementById("slider-kappa");
+  const elAlpha = document.getElementById("slider-alpha");
+  const valT = document.getElementById("val-t");
+  const valK = document.getElementById("val-k");
+  const valKappa = document.getElementById("val-kappa");
+  const valAlpha = document.getElementById("val-alpha");
+
+  function fmtNum(x, digits) {
+    if (!isFinite(x)) return "—";
+    if (Math.abs(x) >= 10000) return Math.round(x).toLocaleString("en-US");
+    if (Math.abs(x) >= 100) return x.toFixed(1);
+    if (Math.abs(x) >= 1) return x.toFixed(digits === undefined ? 3 : digits);
+    if (Math.abs(x) >= 0.01) return x.toFixed(digits === undefined ? 4 : digits);
+    return x.toExponential(2);
+  }
+
+  function fmtFactor(x) {
+    if (x >= 1e6) return (x / 1e6).toFixed(2) + "M×";
+    if (x >= 1e3) return Math.round(x).toLocaleString("en-US") + "×";
+    if (x >= 10) return x.toFixed(1) + "×";
+    return x.toFixed(2) + "×";
+  }
+
+  function buildSpectrum(alpha, kappa) {
+    const colorEigs = [2.7, 0.15, 0.15];
+    const shapeAlpha = alpha > 0.05 ? alpha : 1.0;
+    const raw = [];
+    for (let c = 0; c < 3; c++) {
+      for (let ky = 0; ky < 4; ky++) {
+        for (let kx = 0; kx < 4; kx++) {
+          const sp = Math.pow(1 + kx * kx + ky * ky, -shapeAlpha / 2);
+          raw.push(sp * colorEigs[c]);
+        }
+      }
+    }
+    raw.sort(function (a, b) { return b - a; });
+
+    let eigs;
+    if (kappa <= 1.0001) {
+      eigs = raw.map(function () { return TARGET_MEAN_VAR; });
+    } else {
+      const logRaw = raw.map(function (v) { return Math.log(v); });
+      const logMax = logRaw[0];
+      const logMin = logRaw[logRaw.length - 1];
+      const span = Math.max(logMax - logMin, 1e-12);
+      const targetLogSpan = Math.log(kappa);
+      const scaled = logRaw.map(function (lr) {
+        return Math.exp(((lr - logMax) / span) * targetLogSpan);
+      });
+      const meanScaled = scaled.reduce(function (acc, v) { return acc + v; }, 0) / scaled.length;
+      const factor = TARGET_MEAN_VAR / meanScaled;
+      eigs = scaled.map(function (v) { return v * factor; });
+    }
+    const sigmas = eigs.map(function (v) { return Math.sqrt(v); });
+    const meanVar = eigs.reduce(function (a, b) { return a + b; }, 0) / eigs.length;
+    const scalarSigma = Math.sqrt(meanVar);
+    return { eigs: eigs, sigmas: sigmas, scalarSigma: scalarSigma, meanVar: meanVar };
+  }
+
+  function wiener(sigma, t) {
+    const s2 = sigma * sigma;
+    const omt = 1 - t;
+    const denom = omt * omt + t * t * s2;
+    const invSqrt = 1 / Math.sqrt(denom);
+    return {
+      cIn: invSqrt,
+      cSkip: (t * s2 - omt) / denom,
+      cOut: sigma * invSqrt,
+      cOutSq: s2 / denom
+    };
+  }
+
+  function lmmseAtT(sigmas, t) {
+    let sum = 0;
+    const omt = 1 - t;
+    const omt2 = omt * omt;
+    const t2 = t * t;
+    for (let i = 0; i < sigmas.length; i++) {
+      const s2 = sigmas[i] * sigmas[i];
+      sum += s2 / (omt2 + t2 * s2);
+    }
+    return sum / sigmas.length;
+  }
+
+  function svgEl(tag, attrs, text) {
+    let s = "<" + tag;
+    if (attrs) {
+      const keys = Object.keys(attrs);
+      for (let i = 0; i < keys.length; i++) {
+        s += " " + keys[i] + '="' + String(attrs[keys[i]]).replace(/"/g, "&quot;") + '"';
+      }
+    }
+    if (text === undefined || text === null) {
+      return s + "></" + tag + ">";
+    }
+    return s + ">" + String(text) + "</" + tag + ">";
+  }
+
+  function polylinePath(points) {
+    let d = "";
+    for (let i = 0; i < points.length; i++) {
+      d += (i === 0 ? "M" : "L") + points[i][0].toFixed(2) + "," + points[i][1].toFixed(2);
+    }
+    return d;
+  }
+
+  function renderWienerCharts(spec) {
+    const tCur = state.t;
+    const kIdx = state.k - 1;
+    const s1 = spec.sigmas[0];
+    const sk = spec.sigmas[kIdx];
+    const s48 = spec.sigmas[47];
+    const N = 100;
+
+    (function drawSkipOut() {
+      const W = 560, H = 285;
+      const pad = { l: 48, r: 22, t: 18, b: 36 };
+      const pw = W - pad.l - pad.r;
+      const ph = H - pad.t - pad.b;
+
+      let yMax = Math.max(1.35, s1 * 1.12, sk * 1.12);
+      yMax = Math.min(Math.ceil(yMax * 2) / 2, 4.0);
+      const yMin = -1.15;
+
+      function xMap(t) { return pad.l + t * pw; }
+      function yMap(y) {
+        const yc = Math.max(yMin, Math.min(yMax, y));
+        return pad.t + (1 - (yc - yMin) / (yMax - yMin)) * ph;
+      }
+
+      const parts = [];
+      const yTicks = [-1, 0, 1];
+      if (yMax >= 2) yTicks.push(2);
+      if (yMax >= 3) yTicks.push(3);
+      if (yMax >= 4) yTicks.push(4);
+
+      for (let i = 0; i < yTicks.length; i++) {
+        const yv = yTicks[i];
+        const py = yMap(yv);
+        parts.push(svgEl("line", { x1: pad.l, y1: py, x2: W - pad.r, y2: py, stroke: yv === 0 ? "#cbd5e1" : "#e2e8f0", "stroke-width": yv === 0 ? 1.3 : 1 }));
+        parts.push(svgEl("text", { x: pad.l - 8, y: py + 4, "text-anchor": "end", fill: "#64748b", "font-size": 11, "font-family": "var(--font-mono)" }, yv.toFixed(0)));
+      }
+
+      const xTicks = [0, 0.25, 0.5, 0.75, 1];
+      for (let i = 0; i < xTicks.length; i++) {
+        const xv = xTicks[i];
+        const px = xMap(xv);
+        parts.push(svgEl("line", { x1: px, y1: pad.t, x2: px, y2: H - pad.b, stroke: "#f1f5f9", "stroke-width": 1 }));
+        parts.push(svgEl("text", { x: px, y: H - pad.b + 16, "text-anchor": "middle", fill: "#64748b", "font-size": 11, "font-family": "var(--font-mono)" }, xv.toFixed(2)));
+      }
+      parts.push(svgEl("text", { x: pad.l + pw / 2, y: H - 4, "text-anchor": "middle", fill: "#475569", "font-size": 11.5, "font-weight": 600 }, "Timestep t"));
+
+      const ptsSkip1 = [], ptsOut1 = [], ptsSkipK = [], ptsOutK = [], ptsSkip48 = [], ptsOut48 = [];
+      for (let i = 0; i <= N; i++) {
+        const tv = i / N;
+        const w1 = wiener(s1, tv);
+        const wk = wiener(sk, tv);
+        const w48 = wiener(s48, tv);
+        ptsSkip1.push([xMap(tv), yMap(w1.cSkip)]);
+        ptsOut1.push([xMap(tv), yMap(w1.cOut)]);
+        ptsSkipK.push([xMap(tv), yMap(wk.cSkip)]);
+        ptsOutK.push([xMap(tv), yMap(wk.cOut)]);
+        ptsSkip48.push([xMap(tv), yMap(w48.cSkip)]);
+        ptsOut48.push([xMap(tv), yMap(w48.cOut)]);
+      }
+
+      parts.push(svgEl("path", { d: polylinePath(ptsSkip1), fill: "none", stroke: "#d97706", "stroke-width": 1.4, "stroke-dasharray": "4,3", opacity: 0.75 }));
+      parts.push(svgEl("path", { d: polylinePath(ptsOut1), fill: "none", stroke: "#d97706", "stroke-width": 1.2, "stroke-dasharray": "2,3", opacity: 0.55 }));
+      parts.push(svgEl("path", { d: polylinePath(ptsSkip48), fill: "none", stroke: "#e11d48", "stroke-width": 1.4, "stroke-dasharray": "4,3", opacity: 0.75 }));
+      parts.push(svgEl("path", { d: polylinePath(ptsOut48), fill: "none", stroke: "#e11d48", "stroke-width": 1.2, "stroke-dasharray": "2,3", opacity: 0.55 }));
+
+      parts.push(svgEl("path", { d: polylinePath(ptsSkipK), fill: "none", stroke: "#0891b2", "stroke-width": 2.6 }));
+      parts.push(svgEl("path", { d: polylinePath(ptsOutK), fill: "none", stroke: "#059669", "stroke-width": 2.6 }));
+
+      const xCur = xMap(tCur);
+      const wkCur = wiener(sk, tCur);
+      parts.push(svgEl("line", { x1: xCur, y1: pad.t, x2: xCur, y2: H - pad.b, stroke: "#0f172a", "stroke-width": 1.3, "stroke-dasharray": "3,3", opacity: 0.7 }));
+      parts.push(svgEl("circle", { cx: xCur, cy: yMap(wkCur.cSkip), r: 4.8, fill: "#0891b2", stroke: "#ffffff", "stroke-width": 1.8 }));
+      parts.push(svgEl("circle", { cx: xCur, cy: yMap(wkCur.cOut), r: 4.8, fill: "#059669", stroke: "#ffffff", "stroke-width": 1.8 }));
+
+      parts.push(svgEl("circle", { cx: xMap(0), cy: yMap(-1), r: 3.5, fill: "#0f172a" }));
+      parts.push(svgEl("circle", { cx: xMap(1), cy: yMap(1), r: 3.5, fill: "#0f172a" }));
+      parts.push(svgEl("text", { x: xMap(0) + 6, y: yMap(-1) - 6, fill: "#334155", "font-size": 10.5, "font-family": "var(--font-mono)" }, "t=0: c_skip=−1"));
+      parts.push(svgEl("text", { x: xMap(1) - 6, y: yMap(1) - 7, "text-anchor": "end", fill: "#334155", "font-size": 10.5, "font-family": "var(--font-mono)" }, "t=1: (1, 1)"));
+
+      document.getElementById("svg-wiener-so").innerHTML = parts.join("");
+    })();
+
+    (function drawCin() {
+      const W = 560, H = 285;
+      const pad = { l: 54, r: 22, t: 18, b: 36 };
+      const pw = W - pad.l - pad.r;
+      const ph = H - pad.t - pad.b;
+
+      const maxCin = Math.max(10, 1 / Math.max(s48, 1e-4));
+      const logMin = -0.6;
+      const logMax = Math.ceil(Math.log10(maxCin * 1.35));
+
+      function xMap(t) { return pad.l + t * pw; }
+      function yMap(val) {
+        const lv = Math.log10(Math.max(val, Math.pow(10, logMin)));
+        return pad.t + (1 - (lv - logMin) / (logMax - logMin)) * ph;
+      }
+
+      const parts = [];
+      for (let p = 0; p <= logMax; p++) {
+        const yv = Math.pow(10, p);
+        const py = yMap(yv);
+        parts.push(svgEl("line", { x1: pad.l, y1: py, x2: W - pad.r, y2: py, stroke: p === 0 ? "#cbd5e1" : "#e2e8f0", "stroke-width": p === 0 ? 1.3 : 1 }));
+        const lbl = p === 0 ? "1" : (p === 1 ? "10" : "10^" + p);
+        parts.push(svgEl("text", { x: pad.l - 8, y: py + 4, "text-anchor": "end", fill: "#64748b", "font-size": 11, "font-family": "var(--font-mono)" }, lbl));
+      }
+
+      const xTicks = [0, 0.25, 0.5, 0.75, 1];
+      for (let i = 0; i < xTicks.length; i++) {
+        const xv = xTicks[i];
+        const px = xMap(xv);
+        parts.push(svgEl("line", { x1: px, y1: pad.t, x2: px, y2: H - pad.b, stroke: "#f1f5f9", "stroke-width": 1 }));
+        parts.push(svgEl("text", { x: px, y: H - pad.b + 16, "text-anchor": "middle", fill: "#64748b", "font-size": 11, "font-family": "var(--font-mono)" }, xv.toFixed(2)));
+      }
+      parts.push(svgEl("text", { x: pad.l + pw / 2, y: H - 4, "text-anchor": "middle", fill: "#475569", "font-size": 11.5, "font-weight": 600 }, "Timestep t"));
+
+      const pts1 = [], ptsK = [], pts48 = [];
+      for (let i = 0; i <= N; i++) {
+        const tv = i / N;
+        pts1.push([xMap(tv), yMap(wiener(s1, tv).cIn)]);
+        ptsK.push([xMap(tv), yMap(wiener(sk, tv).cIn)]);
+        pts48.push([xMap(tv), yMap(wiener(s48, tv).cIn)]);
+      }
+
+      parts.push(svgEl("path", { d: polylinePath(pts1), fill: "none", stroke: "#d97706", "stroke-width": 1.6, "stroke-dasharray": "4,3", opacity: 0.85 }));
+      parts.push(svgEl("path", { d: polylinePath(pts48), fill: "none", stroke: "#e11d48", "stroke-width": 1.6, "stroke-dasharray": "4,3", opacity: 0.85 }));
+      parts.push(svgEl("path", { d: polylinePath(ptsK), fill: "none", stroke: "#6366f1", "stroke-width": 2.6 }));
+
+      const xCur = xMap(tCur);
+      const wkCur = wiener(sk, tCur);
+      parts.push(svgEl("line", { x1: xCur, y1: pad.t, x2: xCur, y2: H - pad.b, stroke: "#0f172a", "stroke-width": 1.3, "stroke-dasharray": "3,3", opacity: 0.7 }));
+      parts.push(svgEl("circle", { cx: xCur, cy: yMap(wkCur.cIn), r: 4.8, fill: "#6366f1", stroke: "#ffffff", "stroke-width": 1.8 }));
+
+      parts.push(svgEl("text", { x: xMap(1) - 6, y: yMap(1 / s48) - 7, "text-anchor": "end", fill: "#e11d48", "font-size": 10.5, "font-family": "var(--font-mono)" }, "1/σ₄₈ = " + fmtNum(1 / s48, 1)));
+
+      document.getElementById("svg-wiener-in").innerHTML = parts.join("");
+    })();
+
+    const w1 = wiener(s1, tCur);
+    const wk = wiener(sk, tCur);
+    const w48 = wiener(s48, tCur);
+
+    document.getElementById("ro-m1-s").textContent = "σ₁ = " + fmtNum(s1, 4);
+    document.getElementById("ro-m1-vals").textContent = "c_in: " + fmtNum(w1.cIn, 3) + " · c_skip: " + fmtNum(w1.cSkip, 3) + " · c_out: " + fmtNum(w1.cOut, 3);
+    document.getElementById("ro-mk-title").textContent = "Selected Mode k = " + state.k;
+    document.getElementById("ro-mk-s").textContent = "σ_" + state.k + " = " + fmtNum(sk, 4);
+    document.getElementById("ro-mk-vals").textContent = "c_in: " + fmtNum(wk.cIn, 3) + " · c_skip: " + fmtNum(wk.cSkip, 3) + " · c_out: " + fmtNum(wk.cOut, 3);
+    document.getElementById("ro-m48-s").textContent = "σ₄₈ = " + fmtNum(s48, 4);
+    document.getElementById("ro-m48-vals").textContent = "c_in: " + fmtNum(w48.cIn, 3) + " · c_skip: " + fmtNum(w48.cSkip, 3) + " · c_out: " + fmtNum(w48.cOut, 3);
+  }
+
+  function renderGradientChart(spec) {
+    const tCur = state.t;
+    const kIdx = state.k - 1;
+    const eqW = [];
+    const eucW = [];
+    for (let i = 0; i < 48; i++) {
+      const w = wiener(spec.sigmas[i], tCur);
+      eucW.push(Math.max(w.cOutSq, 1e-12));
+      eqW.push(1 / Math.max(w.cOutSq, 1e-12));
+    }
+
+    const W = 1120, H = 290;
+    const pad = { l: 64, r: 30, t: 22, b: 40 };
+    const pw = W - pad.l - pad.r;
+    const ph = H - pad.t - pad.b;
+
+    const allVals = eqW.concat(eucW);
+    const maxVal = Math.max.apply(null, allVals);
+    const minVal = Math.min.apply(null, allVals);
+    const logMax = Math.max(2, Math.ceil(Math.log10(maxVal * 1.5)));
+    const logMin = Math.min(-2, Math.floor(Math.log10(minVal * 0.7)));
+
+    function xMap(k1) { return pad.l + ((k1 - 1) / 47) * pw; }
+    function yMap(v) {
+      const lv = Math.log10(Math.max(v, Math.pow(10, logMin)));
+      return pad.t + (1 - (lv - logMin) / (logMax - logMin)) * ph;
+    }
+
+    const parts = [];
+    const stepExp = (logMax - logMin) > 8 ? 2 : 1;
+    for (let p = logMin; p <= logMax; p += stepExp) {
+      const py = yMap(Math.pow(10, p));
+      parts.push(svgEl("line", { x1: pad.l, y1: py, x2: W - pad.r, y2: py, stroke: p === 0 ? "#94a3b8" : "#e2e8f0", "stroke-width": p === 0 ? 1.4 : 1, "stroke-dasharray": p === 0 ? "4,3" : "none" }));
+      const lbl = p === 0 ? "1" : "10^" + p;
+      parts.push(svgEl("text", { x: pad.l - 10, y: py + 4, "text-anchor": "end", fill: "#64748b", "font-size": 11, "font-family": "var(--font-mono)" }, lbl));
+    }
+
+    const xTicks = [1, 8, 16, 24, 32, 40, 48];
+    for (let i = 0; i < xTicks.length; i++) {
+      const kv = xTicks[i];
+      const px = xMap(kv);
+      parts.push(svgEl("line", { x1: px, y1: pad.t, x2: px, y2: H - pad.b, stroke: "#f1f5f9", "stroke-width": 1 }));
+      parts.push(svgEl("text", { x: px, y: H - pad.b + 17, "text-anchor": "middle", fill: "#64748b", "font-size": 11, "font-family": "var(--font-mono)" }, "k=" + kv));
+    }
+    parts.push(svgEl("text", { x: pad.l + pw / 2, y: H - 4, "text-anchor": "middle", fill: "#475569", "font-size": 11.5, "font-weight": 600 }, "Patch Covariance Eigenmode Index k (Descending Variance λ₁ ≥ ··· ≥ λ₄₈)"));
+
+    const ptsEq = [], ptsEuc = [];
+    for (let i = 0; i < 48; i++) {
+      ptsEq.push([xMap(i + 1), yMap(eqW[i])]);
+      ptsEuc.push([xMap(i + 1), yMap(eucW[i])]);
+    }
+
+    const eqArea = polylinePath(ptsEq) + "L" + xMap(48).toFixed(2) + "," + yMap(1).toFixed(2) + "L" + xMap(1).toFixed(2) + "," + yMap(1).toFixed(2) + "Z";
+    parts.push(svgEl("path", { d: eqArea, fill: "#e11d48", opacity: 0.08 }));
+    const eucArea = polylinePath(ptsEuc) + "L" + xMap(48).toFixed(2) + "," + yMap(1).toFixed(2) + "L" + xMap(1).toFixed(2) + "," + yMap(1).toFixed(2) + "Z";
+    parts.push(svgEl("path", { d: eucArea, fill: "#0891b2", opacity: 0.09 }));
+
+    parts.push(svgEl("path", { d: polylinePath(ptsEq), fill: "none", stroke: "#e11d48", "stroke-width": 2.6 }));
+    parts.push(svgEl("path", { d: polylinePath(ptsEuc), fill: "none", stroke: "#0891b2", "stroke-width": 2.6 }));
+
+    const xk = xMap(state.k);
+    parts.push(svgEl("line", { x1: xk, y1: pad.t, x2: xk, y2: H - pad.b, stroke: "#0f172a", "stroke-width": 1.3, "stroke-dasharray": "3,3", opacity: 0.75 }));
+    parts.push(svgEl("circle", { cx: xk, cy: yMap(eqW[kIdx]), r: 5.2, fill: "#e11d48", stroke: "#ffffff", "stroke-width": 2 }));
+    parts.push(svgEl("circle", { cx: xk, cy: yMap(eucW[kIdx]), r: 5.2, fill: "#0891b2", stroke: "#ffffff", "stroke-width": 2 }));
+
+    parts.push(svgEl("text", { x: xMap(48) - 4, y: Math.max(pad.t + 14, yMap(eqW[47]) - 9), "text-anchor": "end", fill: "#be123c", "font-size": 11.5, "font-weight": 700, "font-family": "var(--font-mono)" }, "1/c_out²(k=48) = " + fmtNum(eqW[47], 2)));
+    parts.push(svgEl("text", { x: xMap(48) - 4, y: Math.min(H - pad.b - 6, yMap(eucW[47]) + 16), "text-anchor": "end", fill: "#0e7490", "font-size": 11.5, "font-weight": 700, "font-family": "var(--font-mono)" }, "c_out²(k=48) = " + fmtNum(eucW[47], 3)));
+
+    document.getElementById("svg-grad").innerHTML = parts.join("");
+
+    const ratioTail = eqW[47] / Math.max(eqW[0], 1e-12);
+    document.getElementById("grad-t-label").textContent = tCur.toFixed(2);
+    document.getElementById("grad-ratio-label").textContent = "Tail/DC 1/c_out² ratio: " + fmtFactor(ratioTail);
+    document.getElementById("ro-eq-ratio").textContent = fmtFactor(ratioTail);
+    document.getElementById("ro-eq-t").textContent = "t=" + tCur.toFixed(2);
+    document.getElementById("ro-eq-w48").textContent = fmtNum(eqW[47], 2);
+    document.getElementById("ro-eq-w1").textContent = fmtNum(eqW[0], 2);
+    document.getElementById("ro-grad-mk-head").textContent = "Selected Mode k = " + state.k;
+    document.getElementById("ro-grad-mk-gap").textContent = fmtFactor(eqW[kIdx] / Math.max(eucW[kIdx], 1e-12));
+    document.getElementById("ro-grad-mk-eq").textContent = fmtNum(eqW[kIdx], 2);
+    document.getElementById("ro-grad-mk-euc").textContent = fmtNum(eucW[kIdx], 4);
+  }
+
+  function renderStep0Charts(spec) {
+    const tCur = state.t;
+    const rawMse = 1 + spec.meanVar;
+    const edmSigmas = [spec.scalarSigma];
+    const N = 100;
+
+    let sumEdm = 0, sumCov = 0;
+    const ptsRaw = [], ptsEdm = [], ptsCov = [];
+    for (let i = 0; i <= N; i++) {
+      const tv = i / N;
+      const vEdm = lmmseAtT(edmSigmas, tv);
+      const vCov = lmmseAtT(spec.sigmas, tv);
+      const wt = (i === 0 || i === N) ? 0.5 : 1.0;
+      sumEdm += wt * vEdm;
+      sumCov += wt * vCov;
+      ptsRaw.push([tv, rawMse]);
+      ptsEdm.push([tv, vEdm]);
+      ptsCov.push([tv, vCov]);
+    }
+    const avgEdm = sumEdm / N;
+    const avgCov = sumCov / N;
+    const dropPct = (1 - avgCov / rawMse) * 100;
+
+    (function drawLmmse() {
+      const W = 640, H = 285;
+      const pad = { l: 50, r: 22, t: 20, b: 38 };
+      const pw = W - pad.l - pad.r;
+      const ph = H - pad.t - pad.b;
+      const yMax = Math.max(1.4, rawMse * 1.12);
+
+      function xMap(t) { return pad.l + t * pw; }
+      function yMap(y) { return pad.t + (1 - y / yMax) * ph; }
+
+      const parts = [];
+      const yTicks = [0, 0.25, 0.5, 0.75, 1.0, 1.25];
+      for (let i = 0; i < yTicks.length; i++) {
+        const yv = yTicks[i];
+        if (yv > yMax) continue;
+        const py = yMap(yv);
+        parts.push(svgEl("line", { x1: pad.l, y1: py, x2: W - pad.r, y2: py, stroke: "#e2e8f0", "stroke-width": 1 }));
+        parts.push(svgEl("text", { x: pad.l - 8, y: py + 4, "text-anchor": "end", fill: "#64748b", "font-size": 11, "font-family": "var(--font-mono)" }, yv.toFixed(2)));
+      }
+
+      const xTicks = [0, 0.25, 0.5, 0.75, 1];
+      for (let i = 0; i < xTicks.length; i++) {
+        const xv = xTicks[i];
+        const px = xMap(xv);
+        parts.push(svgEl("line", { x1: px, y1: pad.t, x2: px, y2: H - pad.b, stroke: "#f1f5f9", "stroke-width": 1 }));
+        parts.push(svgEl("text", { x: px, y: H - pad.b + 17, "text-anchor": "middle", fill: "#64748b", "font-size": 11, "font-family": "var(--font-mono)" }, xv.toFixed(2)));
+      }
+      parts.push(svgEl("text", { x: pad.l + pw / 2, y: H - 4, "text-anchor": "middle", fill: "#475569", "font-size": 11.5, "font-weight": 600 }, "Timestep t"));
+
+      const mapPts = function (arr) {
+        return arr.map(function (p) { return [xMap(p[0]), yMap(p[1])]; });
+      };
+      const covMapped = mapPts(ptsCov);
+      const covFill = polylinePath(covMapped) + "L" + xMap(1).toFixed(2) + "," + yMap(0).toFixed(2) + "L" + xMap(0).toFixed(2) + "," + yMap(0).toFixed(2) + "Z";
+      parts.push(svgEl("path", { d: covFill, fill: "#0891b2", opacity: 0.12 }));
+
+      parts.push(svgEl("path", { d: polylinePath(mapPts(ptsRaw)), fill: "none", stroke: "#64748b", "stroke-width": 2, "stroke-dasharray": "5,4" }));
+      parts.push(svgEl("path", { d: polylinePath(mapPts(ptsEdm)), fill: "none", stroke: "#d97706", "stroke-width": 2.3 }));
+      parts.push(svgEl("path", { d: polylinePath(covMapped), fill: "none", stroke: "#0891b2", "stroke-width": 2.8 }));
+
+      const xCur = xMap(tCur);
+      const vEdmCur = lmmseAtT(edmSigmas, tCur);
+      const vCovCur = lmmseAtT(spec.sigmas, tCur);
+      parts.push(svgEl("line", { x1: xCur, y1: pad.t, x2: xCur, y2: H - pad.b, stroke: "#0f172a", "stroke-width": 1.3, "stroke-dasharray": "3,3", opacity: 0.7 }));
+      parts.push(svgEl("circle", { cx: xCur, cy: yMap(rawMse), r: 4.3, fill: "#64748b", stroke: "#ffffff", "stroke-width": 1.6 }));
+      parts.push(svgEl("circle", { cx: xCur, cy: yMap(vEdmCur), r: 4.6, fill: "#d97706", stroke: "#ffffff", "stroke-width": 1.8 }));
+      parts.push(svgEl("circle", { cx: xCur, cy: yMap(vCovCur), r: 5.0, fill: "#0891b2", stroke: "#ffffff", "stroke-width": 1.8 }));
+
+      parts.push(svgEl("text", { x: pad.l + 8, y: yMap(rawMse) - 6, fill: "#475569", "font-size": 10.5, "font-weight": 600 }, "Unpreconditioned (1 + σ̄²)"));
+      parts.push(svgEl("text", { x: xMap(0.68), y: yMap(lmmseAtT(edmSigmas, 0.68)) - 8, fill: "#b45309", "font-size": 10.5, "font-weight": 600 }, "Scalar EDM"));
+      parts.push(svgEl("text", { x: xMap(0.68), y: yMap(lmmseAtT(spec.sigmas, 0.68)) + 16, fill: "#0e7490", "font-size": 10.5, "font-weight": 700 }, "Exact Cov Wiener"));
+
+      document.getElementById("svg-lmmse").innerHTML = parts.join("");
+    })();
+
+    const vEdmCur = lmmseAtT(edmSigmas, tCur);
+    const vCovCur = lmmseAtT(spec.sigmas, tCur);
+    document.getElementById("lmmse-drop-label").textContent = "Time-avg drop: −" + dropPct.toFixed(1) + "%";
+    document.getElementById("ro-s0-raw").textContent = "baseline";
+    document.getElementById("ro-s0-edm").textContent = "−" + ((1 - avgEdm / rawMse) * 100).toFixed(1) + "%";
+    document.getElementById("ro-s0-cov").textContent = "−" + dropPct.toFixed(1) + "%";
+    document.getElementById("ro-s0-t1").textContent = "t=" + tCur.toFixed(2);
+    document.getElementById("ro-s0-t2").textContent = "t=" + tCur.toFixed(2);
+    document.getElementById("ro-s0-t3").textContent = "t=" + tCur.toFixed(2);
+    document.getElementById("ro-s0-raw-t").textContent = rawMse.toFixed(4);
+    document.getElementById("ro-s0-raw-avg").textContent = rawMse.toFixed(4);
+    document.getElementById("ro-s0-edm-t").textContent = vEdmCur.toFixed(4);
+    document.getElementById("ro-s0-edm-avg").textContent = avgEdm.toFixed(4);
+    document.getElementById("ro-s0-cov-t").textContent = vCovCur.toFixed(4);
+    document.getElementById("ro-s0-cov-avg").textContent = avgCov.toFixed(4);
+  }
+
+  function renderEmpiricalStep0Bars() {
+    const W = 460, H = 285;
+    const pad = { l: 118, r: 78, t: 18, b: 30 };
+    const pw = W - pad.l - pad.r;
+    const ph = H - pad.t - pad.b;
+    const maxV = 1.35;
+    const rowH = ph / STEP0_EMP.length;
+    const barH = Math.min(28, rowH * 0.56);
+    const parts = [];
+
+    const ticks = [0, 0.5, 1.0];
+    for (let i = 0; i < ticks.length; i++) {
+      const px = pad.l + (ticks[i] / maxV) * pw;
+      parts.push(svgEl("line", { x1: px, y1: pad.t, x2: px, y2: H - pad.b, stroke: "#e2e8f0", "stroke-width": 1 }));
+      parts.push(svgEl("text", { x: px, y: H - pad.b + 16, "text-anchor": "middle", fill: "#64748b", "font-size": 10.5, "font-family": "var(--font-mono)" }, ticks[i].toFixed(1)));
+    }
+
+    for (let i = 0; i < STEP0_EMP.length; i++) {
+      const row = STEP0_EMP[i];
+      const cy = pad.t + rowH * (i + 0.5);
+      const bw = (row.val / maxV) * pw;
+      const pct = ((row.val - STEP0_EMP[0].val) / STEP0_EMP[0].val) * 100;
+      const pctStr = i === 0 ? "" : " (" + pct.toFixed(1) + "%)";
+
+      parts.push(svgEl("text", { x: pad.l - 10, y: cy + 4, "text-anchor": "end", fill: i === STEP0_EMP.length - 1 ? "#0e7490" : "#334155", "font-size": 11.5, "font-weight": i === STEP0_EMP.length - 1 ? 700 : 500, "font-family": "var(--font-mono)" }, row.label));
+      parts.push(svgEl("rect", { x: pad.l, y: cy - barH / 2, width: bw, height: barH, rx: 4, fill: row.color, opacity: i === STEP0_EMP.length - 1 ? 1 : 0.85 }));
+      parts.push(svgEl("text", { x: pad.l + bw + 6, y: cy + 4, fill: i === STEP0_EMP.length - 1 ? "#0e7490" : "#334155", "font-size": 11, "font-weight": i === STEP0_EMP.length - 1 ? 700 : 500, "font-family": "var(--font-mono)" }, row.val.toFixed(5) + pctStr));
+    }
+
+    document.getElementById("svg-step0-emp").innerHTML = parts.join("");
+  }
+
+  function barColorForTag(tag) {
+    if (tag === "win") return "#0891b2";
+    if (tag === "warn") return "#e11d48";
+    if (tag === "mid") return "#d97706";
+    if (tag === "spec") return "#0284c7";
+    return "#94a3b8";
+  }
+
+  function renderEmpiricalDashboard() {
+    const mKey = state.metric;
+    const meta = METRIC_META[mKey];
+
+    document.getElementById("emp-ladder-title").textContent = "11-Arm CIFAR-10 Ladder & Attribution (seed=42) — " + meta.name;
+
+    (function drawLadder() {
+      const W = 1120, H = 355;
+      const pad = { l: 190, r: 105, t: 16, b: 34 };
+      const pw = W - pad.l - pad.r;
+      const ph = H - pad.t - pad.b;
+
+      const vals = EMPIRICAL_11.map(function (r) { return r[mKey]; });
+      const minV = Math.min.apply(null, vals);
+      const maxV = Math.max.apply(null, vals);
+      const lo = mKey === "clean_fid" ? 50 : (mKey === "fd_dinov2" ? 1280 : 0.169);
+      const hi = mKey === "clean_fid" ? 90 : (mKey === "fd_dinov2" ? 1450 : 0.178);
+
+      const rowH = ph / EMPIRICAL_11.length;
+      const barH = Math.min(20, rowH * 0.66);
+      const parts = [];
+
+      const nTicks = 5;
+      for (let i = 0; i <= nTicks; i++) {
+        const tv = lo + ((hi - lo) * i) / nTicks;
+        const px = pad.l + ((tv - lo) / (hi - lo)) * pw;
+        parts.push(svgEl("line", { x1: px, y1: pad.t, x2: px, y2: H - pad.b, stroke: "#e2e8f0", "stroke-width": 1 }));
+        parts.push(svgEl("text", { x: px, y: H - pad.b + 17, "text-anchor": "middle", fill: "#64748b", "font-size": 11, "font-family": "var(--font-mono)" }, meta.fmt(tv)));
+      }
+
+      const baseVal = EMPIRICAL_11[0][mKey];
+      for (let i = 0; i < EMPIRICAL_11.length; i++) {
+        const r = EMPIRICAL_11[i];
+        const cy = pad.t + rowH * (i + 0.5);
+        const bw = Math.max(4, ((r[mKey] - lo) / (hi - lo)) * pw);
+        const isWin = r.id === "cov_dit";
+        const isWarn = r.id === "cov_dit_eq";
+        const delta = r[mKey] - baseVal;
+        const deltaStr = i === 0 ? "base" : ((delta > 0 ? "+" : "") + (mKey === "test_loss" ? delta.toFixed(5) : delta.toFixed(2)));
+
+        parts.push(svgEl("text", {
+          x: pad.l - 10,
+          y: cy + 4,
+          "text-anchor": "end",
+          fill: isWin ? "#0e7490" : (isWarn ? "#be123c" : "#334155"),
+          "font-size": 12,
+          "font-weight": (isWin || isWarn) ? 700 : 500,
+          "font-family": "var(--font-mono)"
+        }, r.label));
+
+        parts.push(svgEl("rect", {
+          x: pad.l,
+          y: cy - barH / 2,
+          width: bw,
+          height: barH,
+          rx: 4,
+          fill: barColorForTag(r.tag),
+          opacity: isWin ? 1 : 0.88
+        }));
+
+        parts.push(svgEl("text", {
+          x: pad.l + bw + 8,
+          y: cy + 4,
+          fill: isWin ? "#0e7490" : (isWarn ? "#be123c" : "#334155"),
+          "font-size": 11.5,
+          "font-weight": (isWin || isWarn) ? 700 : 500,
+          "font-family": "var(--font-mono)"
+        }, meta.fmt(r[mKey]) + "  (" + deltaStr + ")"));
+      }
+
+      document.getElementById("svg-ladder").innerHTML = parts.join("");
+    })();
+
+    (function drawMultiSeed() {
+      const W = 540, H = 215;
+      const pad = { l: 132, r: 105, t: 18, b: 32 };
+      const pw = W - pad.l - pad.r;
+      const ph = H - pad.t - pad.b;
+
+      const lo = mKey === "clean_fid" ? 50 : (mKey === "fd_dinov2" ? 1280 : 0.169);
+      const hi = mKey === "clean_fid" ? 92 : (mKey === "fd_dinov2" ? 1460 : 0.177);
+      const rowH = ph / MULTISEED_C10.length;
+      const barH = 26;
+      const parts = [];
+
+      for (let i = 0; i <= 4; i++) {
+        const tv = lo + ((hi - lo) * i) / 4;
+        const px = pad.l + ((tv - lo) / (hi - lo)) * pw;
+        parts.push(svgEl("line", { x1: px, y1: pad.t, x2: px, y2: H - pad.b, stroke: "#e2e8f0", "stroke-width": 1 }));
+        parts.push(svgEl("text", { x: px, y: H - pad.b + 17, "text-anchor": "middle", fill: "#64748b", "font-size": 10.5, "font-family": "var(--font-mono)" }, meta.fmt(tv)));
+      }
+
+      for (let i = 0; i < MULTISEED_C10.length; i++) {
+        const r = MULTISEED_C10[i];
+        const mean = r[mKey][0];
+        const std = r[mKey][1];
+        const cy = pad.t + rowH * (i + 0.5);
+        const bw = ((mean - lo) / (hi - lo)) * pw;
+        const xErrL = pad.l + ((mean - std - lo) / (hi - lo)) * pw;
+        const xErrR = pad.l + ((mean + std - lo) / (hi - lo)) * pw;
+        const isWin = r.id === "cov_dit";
+
+        parts.push(svgEl("text", { x: pad.l - 10, y: cy + 4, "text-anchor": "end", fill: isWin ? "#0e7490" : "#334155", "font-size": 12, "font-weight": isWin ? 700 : 500, "font-family": "var(--font-mono)" }, r.label));
+        parts.push(svgEl("rect", { x: pad.l, y: cy - barH / 2, width: bw, height: barH, rx: 4, fill: r.color, opacity: isWin ? 1 : 0.85 }));
+        parts.push(svgEl("line", { x1: xErrL, y1: cy, x2: xErrR, y2: cy, stroke: "#0f172a", "stroke-width": 2 }));
+        parts.push(svgEl("line", { x1: xErrL, y1: cy - 6, x2: xErrL, y2: cy + 6, stroke: "#0f172a", "stroke-width": 2 }));
+        parts.push(svgEl("line", { x1: xErrR, y1: cy - 6, x2: xErrR, y2: cy + 6, stroke: "#0f172a", "stroke-width": 2 }));
+        const stdFmt = mKey === "test_loss" ? std.toFixed(5) : (mKey === "fd_dinov2" ? std.toFixed(1) : std.toFixed(2));
+        parts.push(svgEl("text", { x: xErrR + 8, y: cy + 4, fill: isWin ? "#0e7490" : "#334155", "font-size": 11.5, "font-weight": isWin ? 700 : 500, "font-family": "var(--font-mono)" }, meta.fmt(mean) + " ± " + stdFmt));
+      }
+
+      document.getElementById("svg-multiseed").innerHTML = parts.join("");
+    })();
+
+    (function drawC100() {
+      const W = 540, H = 215;
+      const pad = { l: 132, r: 95, t: 18, b: 32 };
+      const pw = W - pad.l - pad.r;
+      const ph = H - pad.t - pad.b;
+
+      const lo = mKey === "clean_fid" ? 50 : (mKey === "fd_dinov2" ? 1100 : 0.169);
+      const hi = mKey === "clean_fid" ? 92 : (mKey === "fd_dinov2" ? 1260 : 0.179);
+      const rowH = ph / ZERO_SHOT_C100.length;
+      const barH = 26;
+      const parts = [];
+
+      for (let i = 0; i <= 4; i++) {
+        const tv = lo + ((hi - lo) * i) / 4;
+        const px = pad.l + ((tv - lo) / (hi - lo)) * pw;
+        parts.push(svgEl("line", { x1: px, y1: pad.t, x2: px, y2: H - pad.b, stroke: "#e2e8f0", "stroke-width": 1 }));
+        parts.push(svgEl("text", { x: px, y: H - pad.b + 17, "text-anchor": "middle", fill: "#64748b", "font-size": 10.5, "font-family": "var(--font-mono)" }, meta.fmt(tv)));
+      }
+
+      const baseV = ZERO_SHOT_C100[0][mKey];
+      for (let i = 0; i < ZERO_SHOT_C100.length; i++) {
+        const r = ZERO_SHOT_C100[i];
+        const v = r[mKey];
+        const cy = pad.t + rowH * (i + 0.5);
+        const bw = ((v - lo) / (hi - lo)) * pw;
+        const isWin = r.id === "cov_dit";
+        const delta = v - baseV;
+        const dStr = i === 0 ? "" : " (" + (mKey === "test_loss" ? delta.toFixed(5) : delta.toFixed(2)) + ")";
+
+        parts.push(svgEl("text", { x: pad.l - 10, y: cy + 4, "text-anchor": "end", fill: isWin ? "#0e7490" : "#334155", "font-size": 12, "font-weight": isWin ? 700 : 500, "font-family": "var(--font-mono)" }, r.label));
+        parts.push(svgEl("rect", { x: pad.l, y: cy - barH / 2, width: bw, height: barH, rx: 4, fill: r.color, opacity: isWin ? 1 : 0.85 }));
+        parts.push(svgEl("text", { x: pad.l + bw + 8, y: cy + 4, fill: isWin ? "#0e7490" : "#334155", "font-size": 11.5, "font-weight": isWin ? 700 : 500, "font-family": "var(--font-mono)" }, meta.fmt(v) + dStr));
+      }
+
+      document.getElementById("svg-c100").innerHTML = parts.join("");
+    })();
+  }
+
+  function renderEmpiricalTable() {
+    const baseFid = EMPIRICAL_11[0].clean_fid;
+    const rows = EMPIRICAL_11.map(function (r) {
+      const cls = r.tag === "win" ? ' class="winner"' : (r.tag === "warn" ? ' class="regression"' : "");
+      const delta = r.clean_fid - baseFid;
+      const dStr = r.id === "dit_s" ? "0.00" : ((delta > 0 ? "+" : "") + delta.toFixed(2));
+      const s0 = r.step0 === null ? "—" : r.step0.toFixed(5);
+      return "<tr" + cls + ">" +
+        '<td class="num">' + r.label + "</td>" +
+        '<td><span class="pill ' + r.tag + '">' + r.mech + "</span></td>" +
+        '<td class="right num">' + r.clean_fid.toFixed(2) + "</td>" +
+        '<td class="right num">' + dStr + "</td>" +
+        '<td class="right num">' + r.fd_dinov2.toFixed(2) + "</td>" +
+        '<td class="right num">' + r.test_loss.toFixed(5) + "</td>" +
+        '<td class="right num">' + s0 + "</td>" +
+        "</tr>";
+    });
+    document.getElementById("emp-tbody").innerHTML = rows.join("");
+  }
+
+  function updatePresetButtons() {
+    const iso = Math.abs(state.kappa - 1) < 0.5 && Math.abs(state.alpha - 0) < 0.05;
+    const c10 = Math.abs(state.kappa - 390236) / 390236 < 0.05 && Math.abs(state.alpha - 2.0) < 0.05;
+    const steep = Math.abs(state.kappa - 500000) / 500000 < 0.05 && Math.abs(state.alpha - 3.0) < 0.05;
+    document.getElementById("preset-iso").setAttribute("aria-pressed", iso ? "true" : "false");
+    document.getElementById("preset-c10").setAttribute("aria-pressed", c10 ? "true" : "false");
+    document.getElementById("preset-steep").setAttribute("aria-pressed", steep ? "true" : "false");
+  }
+
+  function renderAllInteractive() {
+    valT.textContent = state.t.toFixed(2);
+    valK.textContent = "k = " + state.k + " / 48";
+    valKappa.textContent = state.kappa < 10 ? state.kappa.toFixed(1) : Math.round(state.kappa).toLocaleString("en-US");
+    valAlpha.textContent = state.alpha.toFixed(1);
+    updatePresetButtons();
+
+    const spec = buildSpectrum(state.alpha, state.kappa);
+    renderWienerCharts(spec);
+    renderGradientChart(spec);
+    renderStep0Charts(spec);
+  }
+
+  elT.addEventListener("input", function () {
+    state.t = parseFloat(elT.value);
+    renderAllInteractive();
+  });
+
+  elK.addEventListener("input", function () {
+    state.k = parseInt(elK.value, 10);
+    renderAllInteractive();
+  });
+
+  elKappa.addEventListener("input", function () {
+    state.kappa = Math.pow(10, parseFloat(elKappa.value));
+    renderAllInteractive();
+  });
+
+  elAlpha.addEventListener("input", function () {
+    state.alpha = parseFloat(elAlpha.value);
+    renderAllInteractive();
+  });
+
+  function applyPreset(kappa, alpha) {
+    state.kappa = kappa;
+    state.alpha = alpha;
+    elKappa.value = Math.log10(kappa).toFixed(5);
+    elAlpha.value = alpha.toFixed(1);
+    renderAllInteractive();
+  }
+
+  document.getElementById("preset-iso").addEventListener("click", function () { applyPreset(1, 0.0); });
+  document.getElementById("preset-c10").addEventListener("click", function () { applyPreset(390236, 2.0); });
+  document.getElementById("preset-steep").addEventListener("click", function () { applyPreset(500000, 3.0); });
+
+  const metricBtns = document.querySelectorAll(".metric-btn");
+  for (let i = 0; i < metricBtns.length; i++) {
+    metricBtns[i].addEventListener("click", function (ev) {
+      const m = ev.currentTarget.getAttribute("data-metric");
+      state.metric = m;
+      for (let j = 0; j < metricBtns.length; j++) {
+        metricBtns[j].setAttribute("aria-pressed", metricBtns[j].getAttribute("data-metric") === m ? "true" : "false");
+      }
+      renderEmpiricalDashboard();
+    });
+  }
+
+  renderEmpiricalStep0Bars();
+  renderEmpiricalTable();
+  renderEmpiricalDashboard();
+  renderAllInteractive();
+})();
+</script>
+</body>
+</html>
